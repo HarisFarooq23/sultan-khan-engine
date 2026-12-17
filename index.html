@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play Sultan Khan</title>
+<style>
+  :root {
+    --bg: #1d2a23; --panel: #26352c; --ink: #f3ead8; --muted: #b9b09c; --accent: #d9b56a;
+    --light: #efd9b4; --dark: #a97c55; --sel: rgba(246, 222, 90, .55); --last: rgba(205, 210, 106, .45);
+    --check: radial-gradient(circle, rgba(255,40,40,.85) 0%, rgba(255,40,40,.35) 45%, transparent 72%);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 "Segoe UI", system-ui, sans-serif; display: flex; justify-content: center; }
+  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: normal; margin: 0; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid #4a5d50;
+           background: #33463a; color: var(--ink); padding: 8px 14px; }
+  button:hover:not(:disabled) { background: #3e5546; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: #23180a; border-color: var(--accent); font-weight: 600; }
+
+  .wrap { display: flex; gap: 28px; padding: 28px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+  .boardcol { display: flex; flex-direction: column; gap: 10px; }
+  .player { display: flex; justify-content: space-between; align-items: center; font-size: 16px; min-height: 26px; }
+  .player .name { font-family: Georgia, serif; font-size: 18px; }
+  .player .tag { color: var(--muted); font-size: 13px; }
+
+  #board { width: min(84vmin, 640px); aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+           border-radius: 6px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.45); user-select: none; touch-action: none; }
+  .sq { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; }
+  .sq.l { background: var(--light); } .sq.d { background: var(--dark); }
+  .sq.last::before, .sq.sel::before { content: ""; position: absolute; inset: 0; }
+  .sq.last::before { background: var(--last); } .sq.sel::before { background: var(--sel); }
+  .sq.check { background-image: var(--check); }
+  .sq .coord { position: absolute; font-size: 11px; font-weight: 600; pointer-events: none; }
+  .sq .rank { top: 3px; left: 4px; } .sq .file { bottom: 2px; right: 5px; }
+  .sq.l .coord { color: var(--dark); } .sq.d .coord { color: var(--light); }
+  .dot { position: absolute; width: 30%; height: 30%; border-radius: 50%; background: rgba(20, 40, 25, .32); pointer-events: none; }
+  .ring { position: absolute; inset: 4%; border-radius: 50%; border: 5px solid rgba(20, 40, 25, .32); pointer-events: none; }
+  .pc { position: relative; z-index: 1; font-size: min(8.4vmin, 64px); line-height: 1; cursor: grab;
+        font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols 2", sans-serif; }
+  .pc.w { color: #fffdf6; text-shadow: 0 0 2px #1b1309, 0 0 1px #1b1309, 0 2px 3px rgba(0,0,0,.45); }
+  .pc.b { color: #17120c; text-shadow: 0 0 1px #f5ecd8, 0 2px 3px rgba(0,0,0,.35); }
+  .pc.dragging { opacity: .25; }
+  #ghost { position: fixed; pointer-events: none; z-index: 50; transform: translate(-50%, -55%); display: none; }
+
+  .panel { width: 340px; max-width: 92vw; background: var(--panel); border-radius: 12px; padding: 18px;
+           display: flex; flex-direction: column; gap: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+  .panel h2 { font-size: 22px; }
+  .status { font-size: 16px; min-height: 24px; }
+  .status.over { color: var(--accent); font-weight: 600; }
+  .why { background: #1f2c24; border-radius: 8px; padding: 10px 12px; font-size: 13.5px; color: var(--muted); min-height: 64px; }
+  .why b { color: var(--ink); font-weight: 600; }
+  .why .veto { color: #e49a86; }
+  .moves { max-height: 230px; overflow-y: auto; display: grid; grid-template-columns: 36px 1fr 1fr; row-gap: 2px;
+           font-variant-numeric: tabular-nums; background: #1f2c24; border-radius: 8px; padding: 8px 10px; }
+  .moves:empty { display: none; }
+  .moves .n { color: var(--muted); } .moves .m { padding: 1px 6px; border-radius: 4px; }
+  .moves .m.cur { background: #3e5546; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  details summary { cursor: pointer; color: var(--muted); }
+  .settings { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; font-size: 14px; }
+  .settings label { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .settings input[type=range] { width: 150px; accent-color: var(--accent); }
+  .settings input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 12.5px; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(12, 18, 14, .82); display: flex; align-items: center;
+             justify-content: center; z-index: 40; }
+  .card { background: var(--panel); border-radius: 14px; padding: 30px 34px; max-width: 460px; text-align: center;
+          box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .card h1 { font-size: 32px; margin-bottom: 8px; }
+  .card p { color: var(--muted); margin: 0 0 22px; }
+  .card .choices { display: flex; gap: 12px; justify-content: center; }
+  .card .choices button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 18px; min-width: 104px; }
+  .card .choices .pc { font-size: 44px; cursor: pointer; }
+  .promo { position: fixed; z-index: 60; display: flex; gap: 4px; background: var(--panel); padding: 6px; border-radius: 10px;
+           box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .promo button { padding: 4px 8px; } .promo .pc { font-size: 40px; cursor: pointer; }
+  .hidden { display: none !important; }
+  .credits a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="boardcol">
+    <div class="player" id="topPlayer"></div>
+    <div id="board" aria-label="Chessboard"></div>
+    <div class="player" id="bottomPlayer"></div>
+  </div>
+  <div class="panel">
+    <h2>Sultan Khan</h2>
+    <div class="status" id="status">Choose your colour to begin.</div>
+    <div class="why" id="why"><span class="hint">After each of its moves, the engine explains where the move came from.</span></div>
+    <div class="moves" id="moves"></div>
+    <div class="row">
+      <button id="newBtn" class="primary">New game</button>
+      <button id="undoBtn">Take back</button>
+      <button id="flipBtn">Flip board</button>
+      <button id="pgnBtn">Copy PGN</button>
+    </div>
+    <details>
+      <summary>Engine settings</summary>
+      <div class="settings">
+        <label>Opening book (his games) <input type="checkbox" id="optBook" checked></label>
+        <label>Blunder check (Stockfish) <input type="checkbox" id="optCheck" checked></label>
+        <label>Allowed slip <input type="range" id="optThr" min="5" max="40" step="5" value="20"><span id="thrVal">20%</span></label>
+        <label>Style <input type="range" id="optTemp" min="0" max="150" step="10" value="100"><span id="tempVal">human</span></label>
+        <div class="hint">Lower "allowed slip" and "style" for stronger, more predictable play. Changes apply from its next move.</div>
+      </div>
+    </details>
+    <details class="credits">
+      <summary>About &amp; credits</summary>
+      <div class="hint" style="margin-top:8px">
+        A tribute to Sultan Khan (1905–1966), British Champion in 1929, 1932 and 1933.<br><br>
+        <b>Games:</b> his 215 recorded games from <a href="https://saund.co.uk/britbase/pgn/sultan-khan-viewer.html" target="_blank" rel="noopener">BritBase</a> (John Saunders);
+        1920–40 master games from <a href="https://www.pgnmentor.com/files.html" target="_blank" rel="noopener">PGN Mentor</a>.<br>
+        <b>Model:</b> fine-tuned from <a href="https://github.com/CSSLab/maia2" target="_blank" rel="noopener">Maia-2</a> by CSSLab, University of Toronto (MIT licence, © 2024 CSSLab).<br>
+        <b>Blunder check:</b> <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 11</a> (GPL v3; compiled unmodified from its <a href="https://github.com/official-stockfish/Stockfish/tree/sf_11" target="_blank" rel="noopener">source code</a>).
+      </div>
+    </details>
+  </div>
+</div>
+
+<div class="overlay" id="start">
+  <div class="card">
+    <h1>Play Sultan Khan</h1>
+    <p>An engine trained on the games of Sultan Khan, three-time British Champion (1929, 1932, 1933).
+       It opens as he did and plays in his style, with Stockfish vetoing outright blunders.</p>
+    <div class="choices">
+      <button data-color="white"><span class="pc w">&#9812;&#xFE0E;</span>White</button>
+      <button data-color="random"><span class="pc w" style="opacity:.7">?</span>Random</button>
+      <button data-color="black"><span class="pc b">&#9818;&#xFE0E;</span>Black</button>
+    </div>
+  </div>
+</div>
+<div id="ghost" class="pc"></div>
+<div id="promo" class="promo hidden"></div>
+
+<script>
+const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+const VS = "︎";               // force text (not emoji) rendering on Windows
+const FILES = "abcdefgh";
+let S = null;                      // server state
+let human = "white", flipped = false, selected = null, thinking = false, lastMove = null, gameId = 0;
+const $ = id => document.getElementById(id);
+const API = (window.SK_API || "").replace(/\/$/, "");   // engine server; "" = same site
+
+async function api(path, body) {
+  const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function parseFen(fen) {
+  const pos = {}; const rows = fen.split(" ")[0].split("/");
+  rows.forEach((row, i) => { let f = 0; for (const ch of row) {
+    if (/\d/.test(ch)) f += +ch; else { pos[FILES[f] + (8 - i)] = ch; f++; } } });
+  return pos;
+}
+
+function pieceEl(ch) {
+  const s = document.createElement("span");
+  s.className = "pc " + (ch === ch.toUpperCase() ? "w" : "b");
+  s.textContent = GLYPH[ch.toLowerCase()] + VS;
+  return s;
+}
+
+function render() {
+  const board = $("board"); board.innerHTML = "";
+  const pos = parseFen(S.fen);
+  const targets = selected ? (S.legal[selected] || []).map(u => u.slice(2, 4)) : [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const file = flipped ? 7 - c : c, rank = flipped ? r + 1 : 8 - r;
+    const sq = FILES[file] + rank;
+    const d = document.createElement("div");
+    d.className = "sq " + ((file + rank) % 2 === 0 ? "l" : "d");
+    d.dataset.sq = sq;
+    if (lastMove && (sq === lastMove.slice(0, 2) || sq === lastMove.slice(2, 4))) d.classList.add("last");
+    if (sq === selected) d.classList.add("sel");
+    if (S.check === sq) d.classList.add("check");
+    if (c === 0) d.insertAdjacentHTML("beforeend", `<span class="coord rank">${rank}</span>`);
+    if (r === 7) d.insertAdjacentHTML("beforeend", `<span class="coord file">${FILES[file]}</span>`);
+    if (pos[sq]) d.appendChild(pieceEl(pos[sq]));
+    if (targets.includes(sq)) d.insertAdjacentHTML("beforeend", pos[sq] ? '<div class="ring"></div>' : '<div class="dot"></div>');
+    board.appendChild(d);
+  }
+  const eng = `<span class="name">Sultan Khan</span><span class="tag">engine · ${human === "white" ? "Black" : "White"}</span>`;
+  const you = `<span class="name">You</span><span class="tag">${human === "white" ? "White" : "Black"}</span>`;
+  const humanBottom = (human === "white") !== flipped;
+  $("topPlayer").innerHTML = humanBottom ? eng : you;
+  $("bottomPlayer").innerHTML = humanBottom ? you : eng;
+  renderMoves(); renderStatus();
+  $("undoBtn").disabled = thinking || S.moves.length === 0 || (S.moves.length === 1 && human === "black");
+}
+
+function renderMoves() {
+  const m = $("moves"); m.innerHTML = "";
+  for (let i = 0; i < S.san.length; i += 2) {
+    m.insertAdjacentHTML("beforeend", `<span class="n">${i / 2 + 1}.</span>` +
+      `<span class="m ${i === S.san.length - 1 ? "cur" : ""}">${S.san[i]}</span>` +
+      `<span class="m ${i + 1 === S.san.length - 1 ? "cur" : ""}">${S.san[i + 1] || ""}</span>`);
+  }
+  m.scrollTop = m.scrollHeight;
+}
+
+function renderStatus() {
+  const st = $("status"); st.classList.remove("over");
+  if (S.status !== "playing") {
+    st.classList.add("over");
+    const winner = S.result === "1-0" ? "white" : S.result === "0-1" ? "black" : null;
+    const why = { checkmate: "checkmate", stalemate: "stalemate", insufficient_material: "insufficient material",
+      fivefold_repetition: "repetition", threefold_repetition: "repetition", seventyfive_moves: "75-move rule",
+      fifty_moves: "50-move rule" }[S.status] || S.status;
+    st.textContent = winner ? (winner === human ? `You win by ${why}! (${S.result})` : `Sultan Khan wins by ${why}. (${S.result})`)
+                            : `Draw by ${why}. (${S.result})`;
+  } else if (thinking) st.textContent = "Sultan Khan is thinking…";
+  else st.textContent = S.turn === human ? "Your move." + (S.check ? " You are in check!" : "") : "";
+}
+
+function explain(log, san) {
+  const why = $("why");
+  const line = log.find(l => l.startsWith("book") || l.startsWith("model") || l.startsWith("early")) || "";
+  if (line.startsWith("early:")) {
+    const list = (line.match(/preference: (.*?) ->/) || [])[1] || "";
+    $("why").innerHTML = `<b>${san}</b> — out of his opening book this early, so Stockfish listed the sound moves ` +
+      `and the model picked in his style. Its preferences: ${list}.`;
+    return;
+  }
+  const veto = (line.match(/vetoed (.*?)(?: ->|;|$)/) || [])[1];
+  let html = `<b>${san}</b> — `;
+  if (line.startsWith("book:")) {
+    const played = (line.match(/played (.*?)(?: \||$| ->)/) || [])[1] || "";
+    html += `from his own games. In this position Sultan Khan played ${played.replace(/ x(\d+)/g, " ×$1")}.`;
+  } else if (line.includes("all candidates lose")) {
+    html += `every move the model liked failed the blunder check, so this is Stockfish's move.`;
+  } else if (line.startsWith("model:")) {
+    const top = (line.match(/model: (.*?)(?: \||$| ->)/) || [])[1] || "";
+    html += `the model's view: ${top}.`;
+  } else html += "";
+  if (veto) html += `<br><span class="veto">Blunder check rejected: ${veto.replace(/\(-(\d+)%\)/g, "(−$1% winning chances)")}.</span>`;
+  why.innerHTML = html;
+}
+
+// ---------- making moves ----------
+async function humanMove(uci) {
+  selected = null;
+  const moves = [...S.moves, uci];
+  const id = gameId;
+  S = await api("/api/state", { moves, human }); lastMove = uci; render();
+  if (id === gameId && S.status === "playing") engineMove();
+}
+
+async function engineMove() {
+  const id = gameId;
+  thinking = true; render();
+  const t0 = performance.now();
+  try {
+    const r = await api("/api/engine", { moves: S.moves, human, options: options() });
+    await new Promise(res => setTimeout(res, Math.max(0, 450 - (performance.now() - t0))));
+    if (id !== gameId) return;                  // a new game started meanwhile
+    S = r; lastMove = r.move; thinking = false; render(); if (r.move) explain(r.log, r.moveSan);
+  } catch (e) {
+    if (id !== gameId) return;
+    thinking = false; render(); $("why").textContent = "Engine error: " + e.message;
+  }
+}
+
+function tryMove(from, to) {
+  const opts = (S.legal[from] || []).filter(u => u.slice(2, 4) === to);
+  if (!opts.length) return false;
+  if (opts.length === 1) { humanMove(opts[0]); return true; }
+  showPromo(from, to, opts); return true;
+}
+
+function showPromo(from, to, opts) {
+  const p = $("promo"); p.innerHTML = "";
+  const sqEl = document.querySelector(`[data-sq="${to}"]`).getBoundingClientRect();
+  for (const k of ["q", "r", "b", "n"]) {
+    const b = document.createElement("button");
+    b.appendChild(pieceEl(human === "white" ? k.toUpperCase() : k));
+    b.onclick = () => { p.classList.add("hidden"); humanMove(from + to + k); };
+    p.appendChild(b);
+  }
+  p.style.left = sqEl.left + "px"; p.style.top = sqEl.bottom + 4 + "px"; p.classList.remove("hidden");
+}
+
+function myTurn() { return S && S.status === "playing" && !thinking && S.turn === human; }
+
+// click + drag on the board
+let drag = null;
+$("board").addEventListener("pointerdown", e => {
+  const sqEl = e.target.closest(".sq"); if (!sqEl || !myTurn()) return;
+  const sq = sqEl.dataset.sq;
+  if (selected && selected !== sq && tryMove(selected, sq)) return;
+  if (S.legal[sq]) {
+    selected = sq; render();
+    const pc = document.querySelector(`[data-sq="${sq}"] .pc`);
+    const g = $("ghost"); g.className = pc.className; g.textContent = pc.textContent;
+    drag = { from: sq, el: document.querySelector(`[data-sq="${sq}"] .pc`), moved: false };
+    e.preventDefault();
+  } else { selected = null; render(); }
+});
+window.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const g = $("ghost");
+  if (!drag.moved) { drag.moved = true; g.style.display = "block"; drag.el.classList.add("dragging"); }
+  g.style.left = e.clientX + "px"; g.style.top = e.clientY + "px";
+});
+window.addEventListener("pointerup", e => {
+  if (!drag) return;
+  const d = drag; drag = null; $("ghost").style.display = "none";
+  if (!d.moved) return;                         // a click: keep the piece selected
+  d.el.classList.remove("dragging");
+  const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".sq");
+  if (!(target && target.dataset.sq !== d.from && tryMove(d.from, target.dataset.sq))) render();
+});
+
+// ---------- controls ----------
+function options() {
+  return { UseBook: $("optBook").checked, BlunderCheck: $("optCheck").checked,
+           BlunderThreshold: +$("optThr").value, Temperature: +$("optTemp").value };
+}
+$("optThr").oninput = () => $("thrVal").textContent = $("optThr").value + "%";
+$("optTemp").oninput = () => { const v = +$("optTemp").value;
+  $("tempVal").textContent = v === 0 ? "top move" : v < 60 ? "careful" : v <= 110 ? "human" : "adventurous"; };
+
+async function newGame(color) {
+  gameId++;
+  human = color === "random" ? (Math.random() < .5 ? "white" : "black") : color;
+  flipped = human === "black"; selected = null; lastMove = null; thinking = false;
+  $("start").classList.add("hidden");
+  $("why").innerHTML = `<span class="hint">You are playing ${human}. After each of its moves, the engine explains where the move came from.</span>`;
+  S = await api("/api/state", { moves: [], human }); render();
+  if (human === "black") engineMove();
+}
+document.querySelectorAll("#start [data-color]").forEach(b => b.onclick = () => newGame(b.dataset.color));
+$("newBtn").onclick = () => $("start").classList.remove("hidden");
+$("flipBtn").onclick = () => { flipped = !flipped; if (S) render(); };
+$("undoBtn").onclick = async () => {
+  if (thinking) return;
+  let moves = S.moves.slice();
+  moves.pop();                                           // engine's reply (or my move if game ended on it)
+  if (moves.length && ((moves.length % 2 === 0) !== (human === "white"))) moves.pop();  // back to my turn
+  S = await api("/api/state", { moves, human }); selected = null;
+  lastMove = moves[moves.length - 1] || null; render();
+  $("why").innerHTML = '<span class="hint">Move taken back.</span>';
+};
+$("pgnBtn").onclick = async () => {
+  if (!S) return;
+  try { await navigator.clipboard.writeText(S.pgn); $("pgnBtn").textContent = "Copied!"; }
+  catch { prompt("Copy the PGN:", S.pgn); }
+  setTimeout(() => $("pgnBtn").textContent = "Copy PGN", 1500);
+};
+const wakeTimer = setTimeout(() => { $("status").textContent = "Waking up the engine server… this can take up to a minute after a quiet spell."; }, 2500);
+fetch(API + "/api/options").then(r => r.json()).then(o => {
+  clearTimeout(wakeTimer); if (!S || !S.moves.length) $("status").textContent = "Choose your colour to begin.";
+  $("optBook").checked = o.UseBook; $("optCheck").checked = o.BlunderCheck;
+  $("optThr").value = o.BlunderThreshold; $("optTemp").value = o.Temperature;
+  $("optThr").oninput(); $("optTemp").oninput();
+});
+// show an empty board behind the start card
+api("/api/state", { moves: [], human }).then(s => { S = s; render(); $("status").textContent = "Choose your colour to begin."; });
+</script>
+</body>
+</html>

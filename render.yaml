@@ -1,0 +1,11 @@
+# Render Blueprint: one free web service built from the Dockerfile in this folder.
+services:
+  - type: web
+    name: sultan-khan-engine
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: "*"
