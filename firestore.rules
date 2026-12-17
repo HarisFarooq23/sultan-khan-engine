@@ -1,0 +1,25 @@
+rules_version = '2';
+// Firestore rules for the Sultan Khan engine (project test-d3122).
+// Players signed in with Google may create one result per game for themselves:
+//   results/{uid}_{gameId} = {email, name, result}, result 1 = player won, 0 = Sultan Khan won.
+// Nobody can read, change or delete results from a browser; view them in the Firebase console.
+// Note: these rules can't check who actually won the game.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /results/{resultId} {
+      allow create: if request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && resultId.matches(request.auth.uid + '_[A-Za-z0-9-]{8,40}')
+        && request.resource.data.keys().hasOnly(['email', 'name', 'result'])
+        && request.resource.data.keys().hasAll(['email', 'name', 'result'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.result in [0, 1];
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -3,8 +3,8 @@
 Serves the chessboard page and a small JSON API. The game itself lives in each
 visitor's browser (a list of moves), so the server keeps no per-player state.
 The engine handles one position at a time; other requests wait their turn.
-Playing needs Google sign-in; finished games are saved as {email, result}
-(plus the Google account name; see firebase_auth.py).
+Playing needs Google sign-in (see firebase_auth.py). Results are saved by the
+page itself to Firestore, not by this server.
 
   PORT=7860 STOCKFISH=/usr/local/bin/stockfish python app.py
 """
@@ -105,8 +105,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, f.read(), "text/html; charset=utf-8")
         if path == "/api/options":
             from engine_core import DEFAULTS
-            return self.reply(200, {**{k: DEFAULTS[k] for k in ("BlunderCheck", "BlunderThreshold", "Temperature", "UseBook")},
-                                    "savingResults": fa.saving_enabled()})
+            return self.reply(200, {k: DEFAULTS[k] for k in ("BlunderCheck", "BlunderThreshold", "Temperature", "UseBook")})
         if path == "/health":
             return self.reply(200, {"ok": True})
         self.reply(404, {"error": "not found"})
@@ -120,47 +119,22 @@ class Handler(BaseHTTPRequestHandler):
             human = req.get("human") if req.get("human") in ("white", "black") else "white"
             moves = req.get("moves", [])
             board = board_from(moves)
-            moves = [m.uci() for m in board.move_stack]
             human_color = chess.WHITE if human == "white" else chess.BLACK
             if self.path == "/api/state":
                 if moves:                                   # the empty starting board is public
                     fa.verify_token(self.headers.get("Authorization"))
                 return self.reply(200, state(board, human))
             if self.path == "/api/engine":
-                user = fa.verify_token(self.headers.get("Authorization"))
-                gid = fa.check_gid(req.get("gid"))
+                fa.verify_token(self.headers.get("Authorization"))
                 if board.is_game_over(claim_draw=True):
                     return self.reply(200, {"move": None, "log": [], **state(board, human)})
                 if board.turn == human_color:
                     raise ValueError("it is your move, not the engine's")
-                if not fa.verify_sig(user["uid"], gid, human, moves[:-1], req.get("sig")):
-                    return self.reply(403, {"error": "this game was not played against the engine"})
                 mv, log = ENGINE.choose(board, req.get("options") or {})
                 log = [sanify(l, board) for l in log]
                 san = board.san(chess.Move.from_uci(mv))
                 board.push_uci(mv)
-                sig = fa.sign(user["uid"], gid, human, moves + [mv])
-                return self.reply(200, {"move": mv, "moveSan": san, "log": log, "sig": sig, **state(board, human)})
-            if self.path == "/api/result":
-                user = fa.verify_token(self.headers.get("Authorization"))
-                gid = fa.check_gid(req.get("gid"))
-                signed = moves[:-1] if (moves and board.turn != human_color) else moves   # up to the last engine move
-                if not fa.verify_sig(user["uid"], gid, human, signed, req.get("sig")):
-                    return self.reply(403, {"error": "this game was not played against the engine"})
-                outcome = board.outcome(claim_draw=True)
-                if outcome and outcome.winner is None:
-                    return self.reply(200, {"saved": False, "reason": "draws are not recorded"})
-                if outcome:
-                    result = 1 if outcome.winner == human_color else 0
-                elif req.get("resign") is True:
-                    result = 0
-                else:
-                    raise ValueError("the game is not over")
-                if not fa.saving_enabled():
-                    return self.reply(503, {"error": "result saving is not configured on the server"})
-                new = fa.save_result(user["uid"], user["email"], user["name"], gid, result)
-                return self.reply(200, {"saved": new, "result": result,
-                                        **({} if new else {"reason": "this game was already recorded"})})
+                return self.reply(200, {"move": mv, "moveSan": san, "log": log, **state(board, human)})
             self.reply(404, {"error": "not found"})
         except fa.AuthError as e:
             self.reply(401, {"error": str(e)})

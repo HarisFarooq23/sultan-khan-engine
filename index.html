@@ -161,11 +161,13 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 // Public web config of the Firebase project (identifies the project; not a secret)
-const auth = getAuth(initializeApp({
+const fbApp = initializeApp({
   apiKey: "AIzaSyDMzDx9stjmwue-XkqfWY7EbjgNXw9nLxk", authDomain: "test-d3122.firebaseapp.com",
-  projectId: "test-d3122", appId: "1:687042573309:web:faa8e1f9f8e200ba8b5f94" }));
-let gid = null, sigs = {}, resultSent = false;      // this game's id, engine signatures by ply, result sent?
+  projectId: "test-d3122", appId: "1:687042573309:web:faa8e1f9f8e200ba8b5f94" });
+const auth = getAuth(fbApp), db = getFirestore(fbApp);
+let gid = null, resultSent = false;                // this game's id, result sent?
 
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 const VS = "︎";               // force text (not emoji) rendering on Windows
@@ -289,17 +291,21 @@ async function humanMove(uci) {
   if (S.status === "playing") engineMove(); else sendResult(false);
 }
 
-// Save the result once per game: the server checks the signatures and the final position.
+// Save the result once per game to Firestore: results/{uid}_{gameId} = {email, name, result}
+// (1 = player won, 0 = Sultan Khan won; draws aren't saved). Firestore's rules allow only this shape.
 async function sendResult(resign) {
-  if (resultSent || !gid) return;
+  const u = auth.currentUser;
+  if (resultSent || !gid || !u) return;
   resultSent = true;
-  const signedLen = S.turn === human ? S.moves.length : S.moves.length - 1;   // up to the engine's last move
-  const rec = $("recorded"); rec.textContent = "Recording the result…";
+  const rec = $("recorded");
+  const winner = S.result === "1-0" ? "white" : S.result === "0-1" ? "black" : null;
+  if (!resign && !winner) { rec.textContent = "Draws aren't recorded."; return; }
+  const result = resign ? 0 : winner === human ? 1 : 0;
+  rec.textContent = "Recording the result…";
   try {
-    const r = await api("/api/result", { moves: S.moves, human, gid, sig: sigs[signedLen], resign });
-    rec.textContent = r.saved ? `Result recorded for ${auth.currentUser?.email}: ${r.result} (${r.result ? "you won" : "Sultan Khan won"}).`
-                              : (r.reason ? r.reason[0].toUpperCase() + r.reason.slice(1) + "." : "Not recorded.");
-  } catch (e) { rec.textContent = "Couldn't record the result: " + e.message; }
+    await setDoc(doc(db, "results", `${u.uid}_${gid}`), { email: u.email, name: u.displayName || "", result });
+    rec.textContent = `Result recorded for ${u.email}: ${result} (${result ? "you won" : "Sultan Khan won"}).`;
+  } catch (e) { rec.textContent = "Couldn't record the result: " + (e.code || e.message); }
 }
 
 async function engineMove() {
@@ -307,10 +313,9 @@ async function engineMove() {
   thinking = true; render();
   const t0 = performance.now();
   try {
-    const r = await api("/api/engine", { moves: S.moves, human, gid, sig: sigs[S.moves.length - 1], options: options() });
+    const r = await api("/api/engine", { moves: S.moves, human, options: options() });
     await new Promise(res => setTimeout(res, Math.max(0, 450 - (performance.now() - t0))));
     if (id !== gameId) return;                  // a new game started meanwhile
-    if (r.sig) sigs[r.moves.length] = r.sig;
     S = r; lastMove = r.move; thinking = false; render(); if (r.move) explain(r.log, r.moveSan);
     if (S.status !== "playing") sendResult(false);
   } catch (e) {
@@ -380,7 +385,7 @@ $("optTemp").oninput = () => { const v = +$("optTemp").value;
 
 async function newGame(color) {
   if (!auth.currentUser) return showStart();
-  gameId++; gid = crypto.randomUUID(); sigs = {}; resultSent = false; $("recorded").textContent = "";
+  gameId++; gid = crypto.randomUUID(); resultSent = false; $("recorded").textContent = "";
   human = color === "random" ? (Math.random() < .5 ? "white" : "black") : color;
   flipped = human === "black"; selected = null; lastMove = null; thinking = false;
   $("start").classList.add("hidden");
@@ -415,7 +420,6 @@ $("undoBtn").onclick = async () => {
   moves.pop();                                           // engine's reply (or my move if game ended on it)
   if (moves.length && ((moves.length % 2 === 0) !== (human === "white"))) moves.pop();  // back to my turn
   S = await api("/api/state", { moves, human }); selected = null;
-  for (const k of Object.keys(sigs)) if (+k > moves.length) delete sigs[k];
   lastMove = moves[moves.length - 1] || null; render();
   $("why").innerHTML = '<span class="hint">Move taken back.</span>';
 };
