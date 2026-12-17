@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>playMirSultan</title>
+<meta name="description" content="Play chess against an engine trained on the games of Mir Sultan Khan, three-time British Champion.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+html, body { height: 100%; margin: 0; overflow: hidden; }
+.isc-root { --isc-paper:#efe8da; --isc-ink:#0b0a09; --isc-ochre:#a07b41; --isc-red:#0f5132; --isc-cream:#f6ecd6; --isc-ink-ui:#0b0a09;
+  --isc-serif:"IM Fell English","Iowan Old Style",Georgia,serif; --isc-type:"Special Elite","Courier New",Courier,monospace;
+  position: relative; width: 100%; height: 100svh; overflow: hidden; background: var(--isc-paper); color: var(--isc-ink); font-family: var(--isc-type); }
+.isc-root *, .isc-root *::before, .isc-root *::after { box-sizing: border-box; }
+.isc-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
+.isc-scroll::-webkit-scrollbar { display: none; }
+.isc-track { position: relative; width: 100%; height: 650%; }
+.isc-stage { position: sticky; top: 0; width: 100%; height: 100svh; overflow: hidden; perspective: 1400px; }
+.isc-grain { position: absolute; inset: 0; pointer-events: none; opacity: .5; background-image: radial-gradient(rgba(60,40,10,.06) 1px, transparent 1px); background-size: 3px 3px; }
+.isc-nav { position: absolute; left: 0; right: 0; top: 0; height: 64px; display: flex; align-items: center; gap: 18px; padding: 0 var(--isc-g); z-index: 60; }
+.isc-logo { font-family: var(--isc-serif); font-size: 24px; color: var(--isc-ink-ui); text-decoration: none; transition: color .5s; }
+.isc-logo i { color: var(--isc-ochre); }
+.isc-links { display: flex; gap: 20px; margin: 0 auto; }
+.isc-links a { color: var(--isc-ink-ui); font-size: 14px; text-decoration: none; opacity: .75; transition: color .5s; }
+.isc-links a:hover, .isc-links a.on { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+.isc-ch { font-size: 12px; letter-spacing: .08em; color: var(--isc-ink-ui); opacity: .7; transition: color .5s; }
+.isc-cta { display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 18px; border: 1.5px solid var(--isc-ink); background: var(--isc-ink); color: var(--isc-paper); font-family: var(--isc-type); font-size: 14px; text-decoration: none; border-radius: 2px; box-shadow: 3px 3px 0 rgba(11,10,9,.25); transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s cubic-bezier(.2,.8,.2,1); }
+.isc-cta:hover, .isc-cta:focus-visible { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 rgba(11,10,9,.3); }
+.isc-cta:focus-visible { outline: 2px solid var(--isc-ochre); outline-offset: 3px; }
+.isc-cta.light { background: var(--isc-cream); color: var(--isc-ink); border-color: var(--isc-cream); }
+.isc-panel { position: absolute; left: 0; top: 0; transform-origin: 50% 0%; }
+.isc-frame { position: absolute; inset: 0; overflow: hidden; background: var(--isc-ink); border: 2.5px solid var(--isc-ink); box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 18px 40px -24px rgba(40,25,5,.35); }
+.isc-cam { position: absolute; left: 0; top: 0; }
+.isc-img { position: absolute; left: 0; top: 0; display: block; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.isc-inset { position: absolute; left: 0; top: 0; overflow: hidden; background: var(--isc-paper); border: 2.5px solid var(--isc-ink); box-shadow: 6px 6px 0 rgba(11,10,9,.18); z-index: 4; visibility: hidden; }
+.isc-inset img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.isc-cap { position: absolute; left: 0; top: 0; z-index: 6; display: grid; margin: 0; padding: 9px 12px 10px; background: var(--isc-cream); border: 1.5px solid var(--isc-ink); color: var(--isc-ink); font-size: var(--isc-cap-fs); line-height: 1.45; box-shadow: 3px 3px 0 rgba(11,10,9,.15); visibility: hidden; }
+.isc-cap > span { grid-area: 1 / 1; }
+.isc-ghost { visibility: hidden; }
+.isc-caret { display: inline-block; width: .55em; height: 1em; margin-left: 1px; vertical-align: -.12em; background: var(--isc-ink); animation: isc-blink .9s steps(1) infinite; }
+@keyframes isc-blink { 50% { opacity: 0; } }
+.isc-title { position: absolute; left: 0; top: 0; z-index: 5; margin: 0; font-family: var(--isc-serif); font-style: italic; font-weight: 400; line-height: .9; letter-spacing: -.01em; color: var(--isc-cream); white-space: nowrap; }
+.isc-title-ch { display: inline-block; opacity: 0; white-space: pre; }
+.isc-disc { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--isc-red); z-index: 40; pointer-events: none; visibility: hidden; }
+.isc-outro { position: absolute; left: 0; right: 0; z-index: 50; margin: 0; padding: 0 var(--isc-g); text-align: center; color: var(--isc-cream); visibility: hidden; }
+.isc-outro-t { display: block; font-family: var(--isc-serif); font-style: italic; font-weight: 400; line-height: 1.02; letter-spacing: -.01em; }
+.isc-outro-s { display: block; margin-top: 18px; font-size: 14px; opacity: .8; }
+.isc-outro-b { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
+.isc-outro .isc-cta:not(.light) { background: transparent; border-color: var(--isc-cream); color: var(--isc-cream); box-shadow: none; }
+.isc-hint { position: absolute; left: 50%; bottom: 14px; z-index: 30; transform: translateX(-50%); font-size: 12px; letter-spacing: .08em; color: var(--isc-ink); opacity: 0; }
+.isc-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 640px) { .isc-links { display: none; } .isc-ch { margin-left: auto; } .isc-logo { font-size: 20px; } }
+@media (prefers-reduced-motion: reduce) { .isc-caret { animation: none; } .isc-cta { transition: none; } }
+</style>
+</head>
+<body>
+<div class="isc-root" id="isc">
+  <div class="isc-scroll" id="scroller" tabindex="0">
+    <div class="isc-track" id="track">
+      <div class="isc-stage" id="stage">
+        <div class="isc-grain"></div>
+
+        <div class="isc-panel" id="pA" role="img" aria-label="Panel one: young Sultan Khan at the chessboard, deep in thought">
+          <div class="isc-frame"><div class="isc-cam"><img class="isc-img" src="/img/comic/panel-walk.webp" alt=""></div>
+            <h1 class="isc-title" aria-label="Mir Sultan Khan"></h1></div>
+          <div class="isc-inset" data-hand><img src="/img/comic/inset-pieces.webp" alt=""></div>
+        </div>
+
+        <div class="isc-panel" id="pB" role="img" aria-label="Panel two: a close-up of his face as he studies the board" style="visibility:hidden;z-index:8">
+          <div class="isc-frame" style="background:var(--isc-paper)"><div class="isc-cam"><img class="isc-img" src="/img/comic/panel-face.webp" alt=""></div></div>
+        </div>
+
+        <div class="isc-panel" id="pC" role="img" aria-label="Panel three: a black-and-white map of Mitha Tiwana, his home town in District Khushab, marked with a green crescent disc" style="visibility:hidden;z-index:9">
+          <div class="isc-frame"><div class="isc-cam">
+            <img class="isc-img" data-moon src="/img/comic/moon.svg" alt="">
+            <img class="isc-img" data-steps src="/img/comic/panel-map.svg" alt="">
+          </div></div>
+          <div class="isc-inset" data-boot><img src="/img/comic/inset-clock.webp" alt=""></div>
+        </div>
+
+        <div class="isc-disc" id="disc"></div>
+        <div class="isc-outro" id="outro">
+          <span class="isc-outro-t">Your move.</span>
+          <span class="isc-outro-s">Mir Sultan Khan &middot; 1905 &ndash; 1966 &middot; an engine trained on his games</span>
+          <span class="isc-outro-b"><a class="isc-cta light" href="/play">Sit across from him &rarr;</a><a class="isc-cta" href="/about">Why this exists</a></span>
+        </div>
+
+        <nav class="isc-nav" aria-label="Main">
+          <a class="isc-logo" href="/">playMir<i>Sultan</i></a>
+          <span class="isc-links"><a class="on" href="/">Home</a><a href="/play">Play</a><a href="/about">About</a></span>
+          <span class="isc-ch" id="ch">Ch. I / III</span>
+          <a class="isc-cta" href="/play">Play him</a>
+        </nav>
+        <span class="isc-hint" id="hint" aria-hidden="true">scroll to read</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+const NAME = "Mir Sultan Khan";
+const CAPTIONS = [
+  "Chapter I. Mitha Tiwana, Punjab, 1905. A farm boy learns chess from his father.",
+  "He grows up on the old Indian game. In 1928 he is champion of all India.",
+  "London, 1929. Little English, no chess books, months to learn the European rules.",
+  "British Champion that same summer, and again in 1932 and 1933. At Hastings he beats Capablanca.",
+  "Then he goes home to farm his land near Sargodha. He never plays in Europe again.",
+  "His own country forgets him. This board is one small way of remembering.",
+];
+const CREAM = "#f6ecd6", INK = "#0b0a09";
+const WALK = { w: 1536, h: 1024, fx: 0.36, fy: 0.42 };
+const FACE = { w: 1024, h: 1536, fx: 0.5, fy: 0.38 };
+const STEPS = { w: 1536, h: 1024, fx: 0.5, fy: 0.55 };
+const MOON = { x: 596 / 1536, y: 19 / 1024, s: 341 / 1536 };
+const DISC = { x: 765.3 / 1536, y: 440.8 / 1024, r: 56 / 1536 };
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const span = (p, a, b) => clamp((p - a) / (b - a));
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const lerp = (a, b, t) => a + (b - a) * t;
+const damp = (dt, tau) => 1 - Math.exp(-dt / tau);
+const B = {
+  pullBack: [0, 0.1],
+  cap: [[0, 0.05], [0.19, 0.25], [0.42, 0.47], [0.47, 0.53], [0.68, 0.73], [0.75, 0.8]],
+  handIn: [0.07, 0.13], faceIn: [0.14, 0.2], aOut: [0.28, 0.38], faceGrow: [0.3, 0.42],
+  bOut: [0.55, 0.61], cIn: [0.6, 0.68], moonRise: [0.61, 0.74], bootIn: [0.71, 0.77],
+  push: [0.8, 0.93], flood: [0.88, 0.95], outro: [0.94, 0.995],
+};
+function cover(iw, ih, fw, fh, z, fx, fy) {
+  const s = Math.max(fw / iw, fh / ih) * z, w = iw * s, h = ih * s;
+  return { x: clamp(fw / 2 - fx * w, fw - w, 0), y: clamp(fh / 2 - fy * h, fh - h, 0), w, h };
+}
+
+const $ = id => document.getElementById(id);
+const root = $("isc"), scroller = $("scroller"), track = $("track"), stage = $("stage");
+const A = $("pA"), Bp = $("pB"), C = $("pC"), disc = $("disc"), outroEl = $("outro");
+const q = (el, s) => el.querySelector(s);
+const aCam = q(A, ".isc-cam"), bCam = q(Bp, ".isc-cam"), cCam = q(C, ".isc-cam");
+const aImg = q(A, ".isc-img"), bImg = q(Bp, ".isc-img"), cImg = q(C, "[data-steps]"), moon = q(C, "[data-moon]");
+const title = q(A, ".isc-title"), hand = q(A, "[data-hand]"), boot = q(C, "[data-boot]");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.webdriver || location.search.includes("still");
+
+const titleChars = Array.from(NAME).map(c => {
+  const s = document.createElement("span"); s.className = "isc-title-ch"; s.setAttribute("aria-hidden", "true"); s.textContent = c; title.appendChild(s); return s;
+});
+const caps = [], typed = [];
+CAPTIONS.forEach((text, i) => {
+  const p = document.createElement("p"); p.className = "isc-cap";
+  p.innerHTML = '<span class="isc-sr"></span><span class="isc-ghost" aria-hidden="true"></span><span aria-hidden="true"><span></span><i class="isc-caret"></i></span>';
+  p.children[0].textContent = text; p.children[1].textContent = text;
+  (i < 2 ? A : i < 4 ? Bp : C).appendChild(p);
+  caps.push(p); typed.push(p.children[2].firstChild);
+});
+
+let W = 0, H = 0, G = 32, portrait = false, wide = {}, tall = {}, insetW = 0;
+function layout() {
+  const r = stage.getBoundingClientRect();
+  W = r.width; H = r.height; G = W < 640 ? 16 : 32; portrait = W < H * 0.9;
+  root.style.setProperty("--isc-g", G + "px");
+  track.style.height = H * 6.5 + "px";
+  const top = 64, bottom = W < 640 ? 44 : 40, aw = W - G * 2, ah = H - top - bottom;
+  let fw = Math.min(aw, ah * 1.5), fh = fw / 1.5;
+  if (portrait) { fw = aw; fh = Math.min(ah, fw * 1.3); }
+  wide = { x: (W - fw) / 2, y: top + (ah - fh) / 2, w: fw, h: fh };
+  let tw = Math.min(aw, ah * 0.72), th = tw / 0.72;
+  if (portrait) { tw = aw; th = Math.min(ah, tw * 1.35); }
+  tall = { x: (W - tw) / 2, y: top + (ah - th) / 2, w: tw, h: th };
+  insetW = Math.max(92, Math.min(wide.w * (portrait ? 0.3 : 0.2), 230));
+  root.style.setProperty("--isc-cap-fs", (W < 640 ? 12 : W < 1100 ? 13 : 14) + "px");
+  for (const P of [A, C]) { P.style.width = wide.w + "px"; P.style.height = wide.h + "px"; }
+  for (const el of [hand, boot]) { el.style.width = insetW + "px"; el.style.height = insetW * 1.035 + "px"; }
+  title.style.fontSize = "100px";
+  const tw0 = title.getBoundingClientRect().width || 300;
+  title.style.fontSize = Math.min((wide.w * (portrait ? 0.86 : 0.5) * 100) / tw0, wide.h * 0.13) + "px";
+  const ts = parseFloat(title.style.fontSize);
+  title.style.transform = `translate3d(${(wide.w * 0.05).toFixed(1)}px,${(wide.h * 0.04 + ts * 0.08).toFixed(1)}px,0)`;
+  outroEl.style.top = H * 0.3 + "px";
+  q(outroEl, ".isc-outro-t").style.fontSize = Math.min(W * (portrait ? 0.16 : 0.09), H * 0.15) + "px";
+  placeCaps();
+}
+function capPlace() {
+  const narrowB = W < tall.w + 2 * 280 + G * 2;
+  return [
+    { p: A, l: null, t: 0.04, r: 0.04, b: null, mw: portrait ? 0.6 : 0.36 },
+    { p: A, l: portrait ? 0.08 : 0.3, t: null, r: null, b: 0.06, mw: portrait ? 0.62 : 0.34 },
+    narrowB ? { p: Bp, l: 0.05, t: 0.05, r: null, b: null, mw: 0.7 } : { p: Bp, l: -0.04, t: 0.22, mw: 0.5, outside: "left" },
+    narrowB ? { p: Bp, l: null, t: null, r: 0.05, b: 0.05, mw: 0.8 } : { p: Bp, l: null, t: null, r: -0.04, b: 0.16, mw: 0.62, outside: "right" },
+    { p: C, l: 0.04, t: 0.06, r: null, b: null, mw: portrait ? 0.5 : 0.28 },
+    { p: C, l: 0.04, t: null, r: null, b: 0.06, mw: portrait ? 0.5 : 0.3 },
+  ];
+}
+function placeCaps() {
+  const pl = capPlace();
+  caps.forEach((el, i) => {
+    const c = pl[i];
+    const pw = c.p === Bp ? tall.w : wide.w, ph = c.p === Bp ? tall.h : wide.h;
+    const mw = c.outside ? Math.min(300, (W - tall.w) / 2 - G - 12) : pw * c.mw;
+    el.style.maxWidth = Math.max(150, mw) + "px";
+    el.style.width = "max-content";
+    const bw = el.offsetWidth, bh = el.offsetHeight;
+    let x, y;
+    if (c.outside === "left") x = -bw - 22;
+    else if (c.outside === "right") x = pw + 22;
+    else x = c.l !== null ? c.l * pw : pw - (c.r || 0) * pw - bw;
+    y = c.t != null ? c.t * ph : ph - (c.b || 0) * ph - bh;
+    if (i === 0 && portrait) {
+      const fs = parseFloat(title.style.fontSize) || 60;
+      x = pw * 0.05; y = ph * 0.04 + fs * 0.08 + fs + 10;
+    }
+    el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+  });
+}
+new ResizeObserver(layout).observe(stage);
+layout();
+if (document.fonts) document.fonts.ready.then(layout);
+
+let target = 0, p = 0;
+const t0 = performance.now(); let last = t0;
+scroller.addEventListener("scroll", () => {
+  const max = scroller.scrollHeight - scroller.clientHeight;
+  target = max > 0 ? scroller.scrollTop / max : 0;
+}, { passive: true });
+scroller.focus({ preventScroll: true });
+
+function cam(camEl, img, I, fw, fh, z, fx, fy) {
+  const c = cover(I.w, I.h, fw, fh, z, fx, fy);
+  camEl.style.width = img.style.width = c.w + "px";
+  camEl.style.height = img.style.height = c.h + "px";
+  camEl.style.transform = `translate3d(${c.x.toFixed(2)}px,${c.y.toFixed(2)}px,0)`;
+  return c;
+}
+const place = (el, x, y, extra = "") => { el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)${extra}`; };
+const chEl = $("ch"), hintEl = $("hint");
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  p = still ? target : p + (target - p) * damp(dt, 0.18);
+  const intro = still ? 1 : clamp((now - t0) / 1000 / 2.2);
+
+  // Panel I opens like a page; the camera pulls back off him
+  const open = easeOut(span(intro, 0.02, 0.4));
+  const aOut = easeInOut(span(p, B.aOut[0], B.aOut[1]));
+  A.style.clipPath = open < 1 ? `inset(0 0 ${((1 - open) * 100).toFixed(2)}% 0)` : "";
+  place(A, wide.x, wide.y - aOut * (wide.y + wide.h + 40), ` rotateX(${(aOut * 32).toFixed(2)}deg)`);
+  A.style.visibility = aOut >= 1 ? "hidden" : "visible";
+  const zA = lerp(1.3, 1.12, easeOut(span(intro, 0.05, 0.9))) - 0.12 * easeInOut(span(p, B.pullBack[0], B.pullBack[1])) + 0.06 * span(p, B.pullBack[1], B.aOut[1]);
+  cam(aCam, aImg, WALK, wide.w, wide.h, zA, WALK.fx, WALK.fy);
+  titleChars.forEach((ch, i) => {
+    const k = easeOut(span(intro, 0.3 + i * 0.03, 0.6 + i * 0.03));
+    ch.style.opacity = String(k);
+    ch.style.transform = `translate3d(0,${((1 - k) * 0.25).toFixed(3)}em,0)`;
+  });
+  const handK = easeOut(span(p, B.handIn[0], B.handIn[1]));
+  place(hand, -Math.min(insetW * 0.22, wide.x - 8) - (1 - handK) * (wide.x + insetW * 1.2), wide.h * 0.5, ` rotate(${((1 - handK) * -10 - 2).toFixed(2)}deg)`);
+  hand.style.visibility = handK > 0 ? "visible" : "hidden";
+
+  // the face inset grows into panel II
+  const faceK = easeOut(span(p, B.faceIn[0], B.faceIn[1]));
+  const grow = easeInOut(span(p, B.faceGrow[0], B.faceGrow[1]));
+  const bOut = easeInOut(span(p, B.bOut[0], B.bOut[1]));
+  const iw = insetW * 1.05, ih = iw * 1.25;
+  const ix = wide.x + wide.w - iw + Math.min(iw * 0.22, W - wide.x - wide.w - 8) + (1 - faceK) * (W - wide.x - wide.w + iw * 1.2);
+  const iy = wide.y + wide.h * 0.36;
+  const bx = lerp(ix, tall.x, grow), by = lerp(iy, tall.y, grow) - bOut * (tall.y + tall.h + 40);
+  const bw = lerp(iw, tall.w, grow), bh = lerp(ih, tall.h, grow);
+  Bp.style.width = bw + "px"; Bp.style.height = bh + "px";
+  place(Bp, bx, by, ` rotate(${((1 - grow) * 3).toFixed(2)}deg) rotateX(${(bOut * 28).toFixed(2)}deg)`);
+  Bp.style.visibility = faceK > 0 && bOut < 1 ? "visible" : "hidden";
+  const zB = lerp(2.1, 1.0, grow) + 0.05 * span(p, B.faceGrow[1], B.bOut[0]);
+  cam(bCam, bImg, FACE, bw, bh, zB, lerp(0.5, FACE.fx, grow), lerp(0.4, FACE.fy, grow));
+
+  // Panel III rises in; the moon rises behind the king
+  const cIn = easeOut(span(p, B.cIn[0], B.cIn[1]));
+  const pushT = span(p, B.push[0], B.push[1]), push = pushT * pushT, aim = easeInOut(pushT);
+  place(C, wide.x, wide.y + (1 - cIn) * (H - wide.y + 40), ` rotateX(${((1 - cIn) * -18).toFixed(2)}deg)`);
+  C.style.visibility = cIn > 0 ? "visible" : "hidden";
+  const cc = cam(cCam, cImg, STEPS, wide.w, wide.h, 1 + 1.6 * push, lerp(STEPS.fx, DISC.x, aim), lerp(STEPS.fy, DISC.y, aim));
+  const blur = span(pushT, 0.25, 1) * 9;
+  cImg.style.filter = moon.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "";
+  const rise = easeOut(span(p, B.moonRise[0], B.moonRise[1]));
+  moon.style.width = moon.style.height = cc.w * MOON.s + "px";
+  place(moon, cc.w * MOON.x, cc.h * MOON.y + (1 - rise) * cc.h * 0.62);
+  const bootK = easeOut(span(p, B.bootIn[0], B.bootIn[1]));
+  place(boot, wide.w - insetW + Math.min(insetW * 0.22, W - wide.x - wide.w - 8) + (1 - bootK) * (W - wide.x - wide.w + insetW * 1.3), wide.h * 0.44, ` rotate(${((1 - bootK) * 10 + 2).toFixed(2)}deg)`);
+  boot.style.visibility = bootK > 0 ? "visible" : "hidden";
+
+  // the green disc floods the page
+  const flood = easeInOut(span(p, B.flood[0], B.flood[1]));
+  if (cIn >= 1 && p >= B.flood[0]) {
+    const cx = wide.x + cc.x + DISC.x * cc.w, cy = wide.y + cc.y + DISC.y * cc.h, r0 = DISC.r * cc.w;
+    const far = Math.max(Math.hypot(cx, cy), Math.hypot(W - cx, cy), Math.hypot(cx, H - cy), Math.hypot(W - cx, H - cy)) + 4;
+    const r = lerp(r0, far, flood);
+    disc.style.width = disc.style.height = r * 2 + "px";
+    place(disc, cx - r, cy - r);
+    disc.style.visibility = "visible";
+  } else disc.style.visibility = "hidden";
+  const oi = easeOut(span(p, B.outro[0], B.outro[1]));
+  outroEl.style.opacity = String(oi);
+  outroEl.style.transform = `translate3d(0,${((1 - oi) * 24).toFixed(1)}px,0)`;
+  outroEl.style.visibility = oi > 0 ? "visible" : "hidden";
+  root.style.setProperty("--isc-ink-ui", flood >= 1 ? CREAM : INK);
+
+  // captions type themselves
+  caps.forEach((el, i) => {
+    const [a, b] = B.cap[i];
+    let t = span(p, a, b);
+    if (i === 0) t = Math.max(t, span(intro, 0.55, 1));
+    if (i === 2 || i === 3) t = grow >= 1 ? t : 0;
+    const text = CAPTIONS[i], n = Math.round(text.length * clamp(t)), sp = typed[i];
+    if (sp.dataset.n !== String(n)) { sp.dataset.n = String(n); sp.textContent = text.slice(0, n); }
+    sp.nextElementSibling.style.display = t > 0 && t < 1 ? "inline-block" : "none";
+    el.style.visibility = t > 0 ? "visible" : "hidden";
+  });
+  const ch = p < B.aOut[1] ? "I" : p < B.cIn[0] ? "II" : "III";
+  if (chEl.dataset.ch !== ch) { chEl.dataset.ch = ch; chEl.textContent = "Ch. " + ch + " / III"; }
+  hintEl.style.opacity = String(0.6 * span(intro, 0.8, 1) * (1 - span(p, 0.01, 0.05)));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

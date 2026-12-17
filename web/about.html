@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About · playMirSultan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>
+  main { max-width: 1040px; margin: 0 auto; padding: 20px clamp(18px, 5vw, 40px) 60px; display: grid;
+         grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: center; }
+  .photo { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 60% 40%; border-radius: 2px; transform: rotate(-2deg);
+           box-shadow: 0 0 0 1px rgba(0,0,0,.04), 0 40px 60px -30px rgba(40,35,25,.45); animation: in .9s cubic-bezier(.2,.8,.2,1) both; }
+  .eyebrow { font-size: 13px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font: 500 clamp(40px, 6vw, 64px)/1 var(--serif); letter-spacing: 0; margin: 10px 0 22px; }
+  h1 em { font-weight: 400; }
+  p { color: #4a4844; font-size: 16.5px; line-height: 1.65; margin: 0 0 16px; max-width: 54ch; }
+  .sign { font: 22px var(--serif); color: var(--ink); margin: 22px 0 22px; }
+  .text { animation: in .9s cubic-bezier(.2,.8,.2,1) .12s both; }
+  .credits { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; line-height: 1.6; }
+  .credits a { text-decoration: underline; }
+  @keyframes in { from { opacity: 0; translate: 0 16px } }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } .photo { max-width: 380px; margin: 0 auto; } }
+
+  /* ---------- comic ink overrides ---------- */
+  .photo { border-radius: 2px; border: 2.5px solid var(--ink); box-shadow: 8px 8px 0 rgba(11,10,9,.2); filter: sepia(.25) contrast(1.05); }
+  .eyebrow { color: var(--ochre); }
+  h1 { font-weight: 400; }
+  h1 em { color: var(--ochre); }
+  p { font: 19px/1.55 var(--serif); color: #2a2520; }
+  .sign { font-size: 26px; }
+  .credits { font-family: var(--type); border-top: 1.5px solid var(--ink); }
+</style>
+</head>
+<body>
+<nav class="topnav">
+  <a class="logo" href="/">playMir<i>Sultan</i></a>
+  <div class="menu"><a href="/">Home</a><a href="/play">Play</a><a class="on" href="/about">About</a></div>
+  <a class="pill cta" href="/play">Play now</a>
+</nav>
+
+<main>
+  <img class="photo" src="img/haris.webp" alt="Haris Farooq at a chess tournament">
+  <div class="text">
+    <div class="eyebrow">Why I built this</div>
+    <h1>We forget <em>our legends.</em></h1>
+    <p>In four years, Mir Sultan Khan went from a village in Punjab to three British Championships and a win over Capablanca.
+       Then he came home, and the world moved on. Today most Pakistanis have never heard his name.</p>
+    <p>That is a habit of ours: we celebrate our greats for a moment, then let them fade into footnotes.
+       playMirSultan is my small push back. Don't just read about him; sit across the board from an engine trained on his own games, and try to beat him.</p>
+    <div class="sign">Haris Farooq</div>
+    <a class="pill" href="https://www.linkedin.com/in/harisfarooq23/" target="_blank" rel="noopener">Connect with me
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9L9 3M4 3h5v5"/></svg></a>
+  </div>
+  <div class="credits">
+    Games: Sultan Khan's recorded games from <a href="https://saund.co.uk/britbase/pgn/sultan-khan-viewer.html" target="_blank" rel="noopener">BritBase</a> (John Saunders)
+    and 1920–40 master games from <a href="https://www.pgnmentor.com/files.html" target="_blank" rel="noopener">PGN Mentor</a>.
+    Model: fine-tuned from <a href="https://github.com/CSSLab/maia2" target="_blank" rel="noopener">Maia-2</a> by CSSLab, University of Toronto (MIT licence, © 2024 CSSLab).
+    Blunder check: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish 11</a> (GPL v3, compiled unmodified from its <a href="https://github.com/official-stockfish/Stockfish/tree/sf_11" target="_blank" rel="noopener">source code</a>).
+  </div>
+</main>
+</body>
+</html>
