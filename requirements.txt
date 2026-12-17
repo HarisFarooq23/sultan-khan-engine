@@ -1,3 +1,5 @@
 onnxruntime==1.32.0
 chess==1.11.2
 numpy==2.4.6
+PyJWT==2.15.1
+cryptography==51.0.1
