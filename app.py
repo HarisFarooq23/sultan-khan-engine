@@ -4,7 +4,7 @@ Serves the chessboard page and a small JSON API. The game itself lives in each
 visitor's browser (a list of moves), so the server keeps no per-player state.
 The engine handles one position at a time; other requests wait their turn.
 Playing needs Google sign-in; finished games are saved as {email, result}
-(see firebase_auth.py).
+(plus the Google account name; see firebase_auth.py).
 
   PORT=7860 STOCKFISH=/usr/local/bin/stockfish python app.py
 """
@@ -158,7 +158,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("the game is not over")
                 if not fa.saving_enabled():
                     return self.reply(503, {"error": "result saving is not configured on the server"})
-                new = fa.save_result(user["uid"], user["email"], gid, result)
+                new = fa.save_result(user["uid"], user["email"], user["name"], gid, result)
                 return self.reply(200, {"saved": new, "result": result,
                                         **({} if new else {"reason": "this game was already recorded"})})
             self.reply(404, {"error": "not found"})

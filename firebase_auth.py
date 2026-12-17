@@ -7,7 +7,7 @@
   must present that signature, so a game cannot be made up: every engine move in it really
   came from this server. Take-backs reuse an earlier signature, which is allowed.
 * At the end, save_result() derives the result from the board (or a resignation) and writes
-  one document per game to Firestore: {email, result} with result 1 = player won,
+  one document per game to Firestore: {email, name, result} with result 1 = player won,
   0 = Sultan Khan won. Draws are not saved. The document id is fixed per game, and the write
   only succeeds if it doesn't exist yet, so each game counts once.
 
@@ -88,7 +88,7 @@ def verify_token(auth_header):
         raise AuthError("only Google sign-in is accepted")
     if not claims.get("sub") or not claims.get("email") or not claims.get("email_verified"):
         raise AuthError("Google account has no verified email")
-    return {"uid": claims["sub"], "email": claims["email"]}
+    return {"uid": claims["sub"], "email": claims["email"], "name": str(claims.get("name") or "")[:100]}
 
 
 # ---------- signed games ----------
@@ -131,12 +131,12 @@ def _access_token():
         return _token["value"]
 
 
-def save_result(uid, email, gid, result):
-    """Create results/{id} = {email, result}. Returns False if this game was already saved."""
+def save_result(uid, email, name, gid, result):
+    """Create results/{id} = {email, name, result}. Returns False if this game was already saved."""
     doc_id = hashlib.sha256(f"{uid}|{gid}".encode()).hexdigest()[:32]
     url = (f"https://firestore.googleapis.com/v1/projects/{PROJECT_ID}/databases/(default)/documents/results"
            f"?documentId={doc_id}")
-    body = json.dumps({"fields": {"email": {"stringValue": email},
+    body = json.dumps({"fields": {"email": {"stringValue": email}, "name": {"stringValue": name},
                                   "result": {"integerValue": str(int(result))}}}).encode()
     req = urllib.request.Request(url, body, {"Content-Type": "application/json",
                                              "Authorization": f"Bearer {_access_token()}"})
