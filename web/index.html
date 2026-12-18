@@ -53,6 +53,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 @media (max-width: 640px) { .isc-links { display: none; } .isc-ch { margin-left: auto; } .isc-logo { font-size: 20px; } }
 @media (prefers-reduced-motion: reduce) { .isc-caret { animation: none; } .isc-cta { transition: none; } }
 </style>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <div class="isc-root" id="isc">
@@ -71,10 +73,10 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
           <div class="isc-frame" style="background:var(--isc-paper)"><div class="isc-cam"><img class="isc-img" src="/img/comic/panel-face.webp" alt=""></div></div>
         </div>
 
-        <div class="isc-panel" id="pC" role="img" aria-label="Panel three: a black-and-white map of Mitha Tiwana, his home town in District Khushab, marked with a green crescent disc" style="visibility:hidden;z-index:9">
+        <div class="isc-panel" id="pC" role="img" aria-label="Panel three: a white-on-black map of Sargodha District, with Sargodha marked by a green crescent disc" style="visibility:hidden;z-index:9">
           <div class="isc-frame"><div class="isc-cam">
             <img class="isc-img" data-moon src="/img/comic/moon.svg" alt="">
-            <img class="isc-img" data-steps src="/img/comic/panel-map.svg" alt="">
+            <img class="isc-img" data-steps src="/img/comic/panel-sargodha.webp" alt="">
           </div></div>
           <div class="isc-inset" data-boot><img src="/img/comic/inset-clock.webp" alt=""></div>
         </div>
@@ -112,9 +114,9 @@ const CAPTIONS = [
 const CREAM = "#f6ecd6", INK = "#0b0a09";
 const WALK = { w: 1536, h: 1024, fx: 0.36, fy: 0.42 };
 const FACE = { w: 1024, h: 1536, fx: 0.5, fy: 0.38 };
-const STEPS = { w: 1536, h: 1024, fx: 0.5, fy: 0.55 };
+const STEPS = { w: 2304, h: 1536, fx: 0.608, fy: 0.5 };
 const MOON = { x: 596 / 1536, y: 19 / 1024, s: 341 / 1536 };
-const DISC = { x: 765.3 / 1536, y: 440.8 / 1024, r: 56 / 1536 };
+const DISC = { x: 1401.7 / 2304, y: 738.8 / 1536, r: 60 / 2304 };
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const span = (p, a, b) => clamp((p - a) / (b - a));
