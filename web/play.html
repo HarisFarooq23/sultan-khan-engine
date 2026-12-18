@@ -287,14 +287,46 @@ let S = null;                               // server state
 let human = "white", flipped = false, selected = null, thinking = false, lastMove = null, gameId = 0;
 let gid = null, resultSent = false, engineMoves = 0;
 
+// The engine server sleeps when nobody plays, and may be down. Every request is safe to repeat, so keep
+// trying until it answers (or the player starts another game), and say what is going on meanwhile.
+let serverSeen = false, netMsg = "";
+function setNet(msg) {
+  if (msg === netMsg) return;
+  netMsg = msg;
+  if (msg) $("status").textContent = msg; else if (S) renderStatus();
+}
 async function api(path, body) {
-  const headers = { "Content-Type": "application/json" };
-  if (auth.currentUser) headers.Authorization = "Bearer " + await auth.currentUser.getIdToken();
-  const r = await fetch(API + path, { method: "POST", headers, body: JSON.stringify(body) });
-  const j = await r.json();
-  if (r.status === 401) showStart();
-  if (!r.ok) throw new Error(j.error || r.statusText);
-  return j;
+  const id = gameId, t0 = Date.now();
+  let failed = false;
+  const tell = () => {
+    const s = (Date.now() - t0) / 1000;
+    if (id !== gameId || s < 2.5 || (serverSeen && !failed)) return;      // a slow move is just thinking
+    setNet(s > 90 ? "The engine server isn't answering, so it's probably down. Still trying; the game will carry on here as soon as it's back."
+      : serverSeen ? "Lost the engine server. Reconnecting…"
+      : "Waking up the engine server… this can take up to a minute after a quiet spell.");
+  };
+  const ticker = setInterval(tell, 500);
+  try {
+    for (;;) {
+      let r = null;
+      try {
+        const headers = { "Content-Type": "application/json" };
+        if (auth.currentUser) headers.Authorization = "Bearer " + await auth.currentUser.getIdToken();
+        r = await fetch(API + path, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(120000) });
+      } catch { /* no connection, or Render's own error page (which browsers block) */ }
+      if (id !== gameId) throw new Error("another game was started");
+      if (r && ![502, 503, 504].includes(r.status)) {
+        serverSeen = true; setNet("");
+        const j = await r.json();
+        if (r.status === 401) showStart();
+        if (!r.ok) throw new Error(j.error || r.statusText);
+        return j;
+      }
+      failed = true;
+      await new Promise(res => setTimeout(res, Date.now() - t0 > 90000 ? 10000 : 4000));
+      if (id !== gameId) throw new Error("another game was started");
+    }
+  } finally { clearInterval(ticker); }
 }
 
 function parseFen(fen) {
@@ -398,7 +430,7 @@ function render() {
   const humanBottom = (human === "white") !== flipped;
   $("topPlayer").innerHTML = humanBottom ? eng : you;
   $("bottomPlayer").innerHTML = humanBottom ? you : eng;
-  if (!S) return;
+  if (!S) { for (const b of ["undoBtn", "resignBtn", "pgnBtn"]) $(b).disabled = true; $("moves").innerHTML = ""; return; }
   renderMoves(); renderStatus();
   $("undoBtn").disabled = !gid || thinking || S.status !== "playing" || S.moves.length === 0 || (S.moves.length === 1 && human === "black");
   $("resignBtn").disabled = !gid || thinking || S.status !== "playing";
@@ -418,6 +450,7 @@ function renderMoves() {
 function winner() { return S.result === "1-0" ? "white" : S.result === "0-1" ? "black" : null; }
 function renderStatus() {
   const st = $("status");
+  if (netMsg) { st.textContent = netMsg; return; }
   if (!gid) { st.textContent = "Choose your colour to begin."; return; }
   if (S.status === "resigned") { st.textContent = "You resigned. Sultan Khan wins."; return; }
   if (S.status !== "playing") {
@@ -479,7 +512,11 @@ async function humanMove(uci) {
   const id = gameId, moves = [...S.moves, uci];
   thinking = true;
   try { S = await api("/api/state", { moves, human }); }
-  catch (e) { thinking = false; $("status").textContent = "Error: " + e.message; return; }
+  catch (e) {
+    if (id !== gameId) return;
+    thinking = false; lastMove = S.moves[S.moves.length - 1] || null; sync(parseFen(S.fen)); render();   // take the move back
+    $("status").textContent = "Error: " + e.message; return;
+  }
   if (id !== gameId) return;
   thinking = false; sync(parseFen(S.fen)); render();
   if (S.status === "playing") engineMove(); else gameOver();
@@ -650,10 +687,13 @@ async function newGame(color, test = false) {
   gameId++; gid = crypto.randomUUID(); resultSent = false; engineMoves = 0; $("recorded").textContent = $("endSaved").textContent = "";
   hideEnding(); pieces.forEach(p => p.el.classList.remove("fallen", "bow"));
   human = color === "random" ? (Math.random() < .5 ? "white" : "black") : color;
-  flipped = human === "black"; selected = null; lastMove = null; thinking = false;
+  flipped = human === "black"; pieces.forEach(p => placeEl(p.el, p.sq)); selected = null; lastMove = null; thinking = false;
   $("start").classList.add("hidden");
   say(localStorage.getItem("pms_seen") ? GREET_BACK : GREET_NEW); localStorage.setItem("pms_seen", "1");
-  S = await api("/api/state", { moves: [], human });
+  const id = gameId;
+  S = null; netMsg = ""; sync(parseFen(START)); render(); $("status").textContent = "Setting up the board…";
+  try { S = await api("/api/state", { moves: [], human }); }
+  catch (e) { if (id === gameId) $("status").textContent = "Error: " + e.message; return; }
   sync(parseFen(S.fen)); render();
   if (human === "black") engineMove();
 }
@@ -683,7 +723,9 @@ $("undoBtn").onclick = async () => {
   let moves = S.moves.slice();
   moves.pop();                                           // his reply (or my move if the game ended on it)
   if (moves.length && ((moves.length % 2 === 0) !== (human === "white"))) moves.pop();  // back to my turn
-  S = await api("/api/state", { moves, human }); selected = null;
+  const id = gameId; let r;
+  try { r = await api("/api/state", { moves, human }); } catch (e) { if (id === gameId) $("status").textContent = "Error: " + e.message; return; }
+  S = r; selected = null;
   lastMove = moves[moves.length - 1] || null; sync(parseFen(S.fen)); render();
 };
 $("pgnBtn").onclick = async () => {
@@ -697,10 +739,7 @@ $("pgnBtn").onclick = async () => {
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 sync(parseFen(START), false); render();
 say("Bismillah. The board is ready. Choose your colour, and we begin.");
-const wakeTimer = setTimeout(() => $("status").textContent = "Waking up the engine server… this can take up to a minute after a quiet spell.", 2500);
-api("/api/state", { moves: [], human }).then(s => {
-  clearTimeout(wakeTimer); if (!S) { S = s; render(); }
-}).catch(() => {});
+api("/api/state", { moves: [], human }).then(s => { if (!S) { S = s; render(); } }).catch(() => {});
 // local testing only: start a game without signing in (the live server still requires sign-in)
 if (location.hostname === "localhost") window.__pms = { newGame: c => newGame(c, true), humanMove,
   async load(moves, color) { await newGame(color, true); gameId++; thinking = false; S = await api("/api/state", { moves, human }); sync(parseFen(S.fen)); render(); }, applyUci, get shown() { return shown; }, get S() { return S; } };
