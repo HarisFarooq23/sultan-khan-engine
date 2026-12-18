@@ -46,10 +46,19 @@
         transition: transform .32s cubic-bezier(.25, .8, .25, 1), opacity .25s; will-change: transform; }
   .pc.w { color: #fffdf6; text-shadow: 0 0 2px #1b1309, 0 0 1px #1b1309, 0 3px 4px rgba(0,0,0,.35); }
   .pc.b { color: #1b140d; text-shadow: 0 0 1px #f5ecd8, 0 3px 4px rgba(0,0,0,.3); }
-  .pc.lift { transition: none; z-index: 5; scale: 1.12; filter: drop-shadow(0 8px 8px rgba(0,0,0,.25)); }
+  .pc.lift { transition: none; z-index: 5; filter: drop-shadow(0 8px 8px rgba(0,0,0,.25)); }
   .pc.moving { z-index: 4; }
-  .pc.gone { opacity: 0; scale: .7; transition: opacity .3s .12s, scale .3s .12s; }
-  .pc.new { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+  .pc span { display: block; transition: scale .2s; }
+  .pc.lift span { scale: 1.12; }
+  .pc.gone { opacity: 0; transition: opacity .3s .12s; }
+  .pc.gone span { scale: .7; transition: scale .3s .12s; }
+  .pc.new span { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+  .pc.fallen { z-index: 3; }
+  .pc.fallen span { transform-origin: 50% 88%; animation: topple .95s .3s both; }
+  @keyframes topple { 0% { rotate: 0deg; animation-timing-function: ease-in-out } 18% { rotate: -9deg; animation-timing-function: ease-in-out }
+    34% { rotate: 7deg; animation-timing-function: cubic-bezier(.6,0,.9,.5) } 74% { rotate: 92deg; translate: -12% -16% } 86% { rotate: 82deg; translate: -12% -16% } 100% { rotate: 90deg; translate: -12% -16% } }
+  .pc.bow span { transform-origin: 50% 88%; animation: bow 1s .3s ease-in-out; }
+  @keyframes bow { 40%, 60% { rotate: 16deg } }
   @keyframes pop { from { opacity: 0; scale: .5 } }
 
   /* ---------- side panel ---------- */
@@ -132,6 +141,52 @@
   .gbtn { border: 1.5px solid var(--ink); border-radius: 2px; font-family: var(--type); font-weight: 400; box-shadow: 3px 3px 0 rgba(11,10,9,.15); }
   .promo { background: var(--card); border: 1.5px solid var(--ink); box-shadow: 4px 4px 0 rgba(11,10,9,.2); }
   .promo button { background: var(--paper); }
+
+  /* ---------- the ending: the king falls, colour floods out from him, the result lands ---------- */
+  .end { --bg: var(--green); --fg: #f6ecd6; position: fixed; inset: 0; z-index: 50; overflow: hidden auto; display: grid; place-items: center; padding: 24px 16px;
+         background: var(--bg); color: var(--fg); text-align: center; clip-path: circle(0 at var(--x) var(--y)); visibility: hidden; }
+  .end.loss { --bg: #0b0a09; } .end.draw { --bg: #7d5e30; }
+  .end.on { visibility: visible; clip-path: circle(150vmax at var(--x) var(--y)); transition: clip-path .9s cubic-bezier(.6,0,.3,1); }
+  .end.off { opacity: 0; transition: opacity .3s; }
+  .end .in { position: relative; z-index: 2; max-width: 620px; }
+  .end .face { width: 112px; height: 112px; image-rendering: pixelated; border: 3px solid var(--fg); box-shadow: 6px 6px 0 rgba(0,0,0,.3); display: block; margin: 0 auto 22px; background: #f4e6c8; }
+  .end .why { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+  .end h2 { font: italic 400 clamp(56px, 11vw, 112px)/1 var(--serif); margin: 8px 0 12px; }
+  .end h2 span { display: inline-block; white-space: pre; }
+  .end .line { font: 21px/1.45 var(--serif); margin: 0 auto; max-width: 34ch; }
+  .end .score { display: inline-block; margin: 24px 0 26px; padding: 8px 20px 4px; border: 4px solid currentColor; outline: 1.5px solid currentColor; outline-offset: 4px;
+                font: 34px/1.1 var(--type); rotate: -6deg; }
+  .end .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .end .pill { background: var(--fg); color: #0b0a09; border-color: var(--fg); }
+  .end .pill.light { background: transparent; color: var(--fg); }
+  .end .saved { margin-top: 20px; min-height: 20px; font-size: 13px; opacity: .8; }
+  .end .fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols 2", sans-serif; }
+  .end .fx i { position: absolute; top: 0; font-style: normal; line-height: 1; translate: 0 -20vh; }
+  .end.on .fx i { animation: rain var(--t) var(--d) linear infinite; }
+  @keyframes rain { from { translate: 0 -20vh; rotate: 0deg } to { translate: var(--dx) 115vh; rotate: var(--r) } }
+  .end .fx .moon { position: absolute; left: 50%; top: 4vh; width: min(52vh, 84vw); margin-left: calc(min(52vh, 84vw) / -2); opacity: .2; }
+  .end.on .fx .moon { animation: moonrise 2.6s .4s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes moonrise { from { translate: 0 100vh } }
+  .end .fx .king { position: absolute; top: 50%; margin-top: -.6em; font-size: min(38vw, 360px); line-height: 1; opacity: .22; transform-origin: 50% 88%; }
+  .end .fx .king.l { left: 2vw; color: #f6ecd6; } .end .fx .king.r { right: 2vw; color: #0b0a09; }
+  .end.on .fx .king.l { animation: meetL 1.6s .5s cubic-bezier(.2,.8,.2,1) both; } .end.on .fx .king.r { animation: meetR 1.6s .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes meetL { from { translate: -60vw 0 } 60% { translate: 0 0; rotate: 0deg } to { rotate: 10deg } }
+  @keyframes meetR { from { translate: 60vw 0 } 60% { translate: 0 0; rotate: 0deg } to { rotate: -10deg } }
+  .end .fx .king.l { rotate: 10deg; } .end .fx .king.r { rotate: -10deg; }
+  .end.on .face { animation: drop .6s .55s cubic-bezier(.2,1.5,.4,1) both; }
+  .end.on .why, .end.on .line, .end.on .btns, .end.on .saved { animation: rise .6s both cubic-bezier(.2,.8,.2,1); }
+  .end.on .why { animation-delay: .8s } .end.on .line { animation-delay: 1.35s } .end.on .btns { animation-delay: 2.1s } .end.on .saved { animation-name: fadein; animation-delay: 2.3s }
+  .end.on h2 span { animation: ink .5s calc(.85s + var(--i) * 45ms) both cubic-bezier(.2,.8,.2,1); }
+  .end.on .score { animation: stamp .38s 1.75s both cubic-bezier(.5,0,.8,.4); }
+  .end.on .in { animation: thud .28s 2.12s; }
+  @keyframes drop { from { opacity: 0; translate: 0 -60px; rotate: -8deg } }
+  @keyframes ink { from { opacity: 0; translate: 0 .35em; rotate: 6deg } }
+  @keyframes stamp { from { opacity: 0; scale: 3.2; rotate: 8deg } }
+  @keyframes thud { 25% { translate: -5px 4px } 50% { translate: 4px -3px } 75% { translate: -2px 2px } }
+  @keyframes fadein { from { opacity: 0 } }
+  @media (max-height: 640px) { .end .face { width: 72px; height: 72px; margin-bottom: 12px; } .end h2 { font-size: 56px; } .end .score { margin: 16px 0 18px; font-size: 26px; } }
+  @media (prefers-reduced-motion: reduce) { .end, .end *, .pc.fallen span, .pc.bow span { animation-duration: 1ms !important; animation-delay: 0s !important; transition: none !important; }
+    .end.on .fx i { display: none; } }
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -189,6 +244,18 @@
     </div>
     <div class="hint privacy">Playing needs a Google account. When a game ends, your Gmail address, Google account name and the result
       (1 if you win, 0 if Sultan Khan wins) are saved; draws aren't recorded. The site also counts page visits anonymously with Vercel Web Analytics.</div>
+  </div>
+</div>
+<div id="end" class="end" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="fx" id="endFx" aria-hidden="true"></div>
+  <div class="in">
+    <img class="face" src="img/sk_a.png" alt="">
+    <div class="why" id="endWhy"></div>
+    <h2 id="endTitle"></h2>
+    <p class="line" id="endLine"></p>
+    <div class="score" id="endScore"></div>
+    <div class="btns"><button class="pill" id="endAgain">Play again</button><button class="pill light" id="endClose">See the board</button></div>
+    <div class="saved" id="endSaved" role="status"></div>
   </div>
 </div>
 <div id="promo" class="promo hidden"></div>
@@ -259,10 +326,11 @@ let pieces = [];                            // [{el, sq, ch}]
 let shown = {};                             // position currently drawn
 
 function placeEl(el, sq) { const [x, y] = sqXY(sq); el.style.transform = `translate(${x * 100}%, ${y * 100}%)`; }
+function setGlyph(el, ch) { el.innerHTML = `<span>${GLYPH[ch.toLowerCase()]}${VS}</span>`; }
 function makePiece(ch, sq) {
   const el = document.createElement("div");
   el.className = "pc " + (ch === ch.toUpperCase() ? "w" : "b");
-  el.textContent = GLYPH[ch.toLowerCase()] + VS;
+  setGlyph(el, ch);
   placeEl(el, sq); $("pieces").appendChild(el);
   return { el, sq, ch };
 }
@@ -289,7 +357,7 @@ function sync(pos, animate = true) {
   for (const sq of pending) {                                   // promotions, or a fresh position
     const ch = pos[sq], white = ch === ch.toUpperCase();
     const p = take(sq, q => (q.ch === q.ch.toUpperCase()) === white && dist(q.sq, sq) < 1.6);
-    if (p) { move(p, sq); p.ch = ch; p.el.textContent = GLYPH[ch.toLowerCase()] + VS; next.push(p); }
+    if (p) { move(p, sq); p.ch = ch; setGlyph(p.el, ch); next.push(p); }
     else { const n = makePiece(ch, sq); if (animate) n.el.classList.add("new"); next.push(n); }
   }
   for (const p of loose) {                                      // captured: fade out under the capturer
@@ -439,8 +507,71 @@ function gameOver() {
   if (S.status === "resigned" || (w && w !== human)) say("Chess is a patient teacher. Play me again; you will start to see my tricks.");
   else if (w) say("Shabash! You beat me fairly. Very few could say that in 1930.");
   else say("A draw. There is honour in that, for both of us.");
+  showEnding(w);
   sendResult(S.status === "resigned");
 }
+
+// ---------- the ending ----------
+let endTimer = null;
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function showEnding(w) {
+  const resigned = S.status === "resigned", won = !resigned && w === human, lost = resigned || (!!w && !won);
+  const kind = won ? "win" : lost ? "loss" : "draw";
+  const n = Math.ceil(S.moves.length / 2), moves = `${n} move${n === 1 ? "" : "s"}`;
+  const why = S.status.replace(/_/g, " ");
+  $("endWhy").textContent = `${why} · ${moves}`;
+  const title = won ? "Shabash!" : resigned ? "You resigned." : lost ? "Checkmate." : "Honours even.";
+  $("endTitle").setAttribute("aria-label", title);
+  $("endTitle").innerHTML = title.split(" ").map((word, j, all) => {      // letters ink in one by one; words never split
+    const before = all.slice(0, j).join(" ").length + (j ? 1 : 0);
+    return `<span aria-hidden="true" style="animation:none">${[...word].map((c, i) => `<span style="--i:${before + i}">${c}</span>`).join("")}</span>`;
+  }).join(" ");
+  $("endLine").textContent = won ? `You beat Mir Sultan Khan in ${moves}. Very few ever could.`
+    : lost ? "Mir Sultan Khan wins. Don't feel bad: Capablanca lost to him too."
+    : "Neither king falls. Not many sat across from him and walked away level.";
+  $("endScore").textContent = (resigned ? (human === "white" ? "0-1" : "1-0") : S.result).replace("1/2-1/2", "½-½").replace("-", " – ");
+
+  // the losing king falls; in a draw both kings bow
+  const loser = resigned ? human : w ? (w === "white" ? "black" : "white") : null;
+  const king = c => pieces.find(p => p.ch === (c === "white" ? "K" : "k"));
+  if (loser) king(loser)?.el.classList.add("fallen");
+  else ["white", "black"].forEach(c => king(c)?.el.classList.add("bow"));
+
+  const fx = $("endFx"); fx.innerHTML = "";
+  if (won) {
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    for (let i = 0; i < 30; i++) {
+      const el = document.createElement("i"), t = rnd(4.5, 9);
+      el.textContent = "♟♞♝♜♛♚"[i % 6] + VS;
+      el.style.cssText = `left:${rnd(-2, 98)}%;font-size:${rnd(22, 62)}px;color:${["#f6ecd6", "#c9a465", "#0b0a09"][i % 3]};opacity:${rnd(.35, .8)};--t:${t}s;--d:${rnd(.4, 5)}s;--dx:${rnd(-80, 80)}px;--r:${rnd(-540, 540)}deg`;
+      fx.appendChild(el);
+    }
+  } else if (lost) fx.innerHTML = '<img class="moon" src="img/comic/moon.svg" alt="">';
+  else fx.innerHTML = `<div class="king l">♚${VS}</div><div class="king r">♚${VS}</div>`;
+
+  const end = $("end"), id = gameId;
+  end.className = "end " + kind;
+  clearTimeout(endTimer);
+  endTimer = setTimeout(() => {
+    if (id !== gameId) return;
+    const b = $("board").getBoundingClientRect(), p = loser && king(loser), [x, y] = p ? sqXY(p.sq) : [3.5, 3.5];
+    end.style.setProperty("--x", b.left + (x + .5) * b.width / 8 + "px");
+    end.style.setProperty("--y", b.top + (y + .5) * b.width / 8 + "px");
+    end.offsetWidth;                                      // start the flood from the king's square
+    end.classList.add("on"); end.scrollTop = 0;
+    $("endAgain").focus({ preventScroll: true });
+  }, STILL ? 300 : 1500);
+}
+function hideEnding() {
+  clearTimeout(endTimer);
+  const end = $("end");
+  if (!end.classList.contains("on")) return;
+  end.classList.add("off");
+  endTimer = setTimeout(() => { end.className = "end"; $("endFx").innerHTML = ""; }, 300);
+}
+$("endClose").onclick = hideEnding;
+$("endAgain").onclick = () => { hideEnding(); showStart(); };
+window.addEventListener("keydown", e => { if (e.key === "Escape") hideEnding(); });
 
 // Save the result once per game to Firestore: results/{uid}_{gameId} = {email, name, result}
 // (1 = player won, 0 = Sultan Khan won; draws aren't saved). Firestore's rules allow only this shape.
@@ -448,7 +579,7 @@ async function sendResult(resign) {
   const u = auth.currentUser;
   if (resultSent || !gid || !u) return;
   resultSent = true;
-  const rec = $("recorded"), w = winner();
+  const w = winner(), rec = { set textContent(t) { $("recorded").textContent = $("endSaved").textContent = t; } };
   if (!resign && !w) { rec.textContent = "Draws aren't recorded."; return; }
   const result = resign ? 0 : w === human ? 1 : 0;
   rec.textContent = "Recording the result…";
@@ -515,7 +646,8 @@ window.addEventListener("pointerup", e => {
 // ---------- controls ----------
 async function newGame(color, test = false) {
   if (!auth.currentUser && !test) return showStart();
-  gameId++; gid = crypto.randomUUID(); resultSent = false; engineMoves = 0; $("recorded").textContent = "";
+  gameId++; gid = crypto.randomUUID(); resultSent = false; engineMoves = 0; $("recorded").textContent = $("endSaved").textContent = "";
+  hideEnding(); pieces.forEach(p => p.el.classList.remove("fallen", "bow"));
   human = color === "random" ? (Math.random() < .5 ? "white" : "black") : color;
   flipped = human === "black"; selected = null; lastMove = null; thinking = false;
   $("start").classList.add("hidden");
@@ -569,7 +701,8 @@ api("/api/state", { moves: [], human }).then(s => {
   clearTimeout(wakeTimer); if (!S) { S = s; render(); }
 }).catch(() => {});
 // local testing only: start a game without signing in (the live server still requires sign-in)
-if (location.hostname === "localhost") window.__pms = { newGame: c => newGame(c, true), applyUci, get shown() { return shown; }, get S() { return S; } };
+if (location.hostname === "localhost") window.__pms = { newGame: c => newGame(c, true), humanMove,
+  async load(moves, color) { await newGame(color, true); gameId++; thinking = false; S = await api("/api/state", { moves, human }); sync(parseFen(S.fen)); render(); }, applyUci, get shown() { return shown; }, get S() { return S; } };
 </script>
 </body>
 </html>
