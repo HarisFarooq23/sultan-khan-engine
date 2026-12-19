@@ -103,7 +103,7 @@ flowchart TD
     A([You make a move]) --> B{Did he ever reach<br/>this position?}
     B -- yes --> C[His opening book<br/>1,449 positions from his games]
     B -- no --> D{First five moves?}
-    D -- yes --> E[Stockfish lists sound moves<br/>his model picks one]
+    D -- yes --> E[His model lists sound moves<br/>his model picks one]
     D -- no --> F[His model asks:<br/>what would Sultan play?]
     C --> G{Blunder check}
     F --> G
